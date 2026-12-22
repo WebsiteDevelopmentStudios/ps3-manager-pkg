@@ -1,35 +1,45 @@
-# PS3 Toolkit - PSL1GHT build
+.SUFFIXES:
+ifeq ($(strip $(PSL1GHT)),)
+$(error "PSL1GHT must be set by the ps3dev toolchain")
+endif
 include $(PSL1GHT)/ppu_rules
 
-APPID = PKTK00001
-TITLE = PS3 Toolkit
-CONTENTID = UP0001-PKTK00001_00-PS3TOOLKIT000001
-TARGET = ps3-toolkit
-BUILD = build
-SOURCES = src
-INCLUDES = include
-CFLAGS = -O2 -Wall -Wextra -std=gnu99
-LIBS = -lnet -lio -lsysutil -llv2
+TARGET := ps3-toolkit
+BUILD := build
+SOURCES := src src/core src/import_server
+INCLUDES := include
+TITLE := PS3 Toolkit
+APPID := PKTK00001
+CONTENTID := UP0001-$(APPID)_00-PS3TOOLKIT000001
+PKGFILES := release
+CFLAGS := -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
+CXXFLAGS := $(CFLAGS)
+LDFLAGS := $(MACHDEP) -Wl,-Map,$(notdir $@).map
+LIBS := -lio -lsysutil -lnet
+LIBDIRS := $(PORTLIBS)
 
-OBJS := $(patsubst %.c,$(BUILD)/%.o,$(shell find $(SOURCES) -name '*.c' 2>/dev/null))
-
+ifneq ($(BUILD),$(notdir $(CURDIR)))
+export OUTPUT := $(CURDIR)/$(TARGET)
+export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+export DEPSDIR := $(CURDIR)/$(BUILD)
+export BUILDDIR := $(CURDIR)/$(BUILD)
+CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+export OFILES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
+export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) $(foreach dir,$(LIBDIRS),-I$(dir)/include) $(LIBPSL1GHT_INC) -I$(CURDIR)/$(BUILD)
+export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib) $(LIBPSL1GHT_LIB)
 .PHONY: all clean pkg
-all: $(BUILD)/$(TARGET).elf
-
-$(BUILD)/$(TARGET).elf: $(OBJS)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS)
-	$(STRIP) $@
-
-$(BUILD)/%.o: %.c
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(INCLUDE) -I$(INCLUDES) -c $< -o $@
-
-pkg: all
-	mkdir -p $(BUILD)/pkg/USRDIR
-	cp $(BUILD)/$(TARGET).elf $(BUILD)/pkg/USRDIR/EBOOT.BIN
-	cp PARAM.SFO $(BUILD)/pkg/PARAM.SFO
-	cp ICON0.PNG $(BUILD)/pkg/ICON0.PNG
-	$(PKGTOOL) --contentid $(CONTENTID) --pkg $(BUILD)/$(TARGET).pkg $(BUILD)/pkg
-
+all: $(BUILD)
+$(BUILD):
+	@mkdir -p $@
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 clean:
-	rm -rf $(BUILD)
+	@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).self $(OUTPUT).pkg
+pkg: | $(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile $(OUTPUT).pkg PKGFILES="$(abspath $(PKGFILES))"
+else
+DEPENDS := $(OFILES:.o=.d)
+$(OUTPUT).self: $(OUTPUT).elf
+$(OUTPUT).elf: $(OFILES)
+-include $(DEPENDS)
+endif
