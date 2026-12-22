@@ -6,6 +6,9 @@ on:
     paths: ['ps3/**','.github/workflows/ps3-package.yml']
 permissions:
   contents: read
+concurrency:
+  group: ps3-pkg-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   policy-tests:
     runs-on: ubuntu-latest
