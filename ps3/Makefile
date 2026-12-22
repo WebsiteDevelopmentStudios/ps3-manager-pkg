@@ -21,7 +21,7 @@ CFLAGS := -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
 CXXFLAGS := $(CFLAGS)
 LDFLAGS := $(MACHDEP) -Wl,-Map,$(notdir $@).map
 # libnet uses sysmodule; librsx and the app's RSX calls use libgcm_sys.
-LIBS := -lio -lsysutil -lnet -lsysmodule -lrsx -lgcm_sys
+LIBS := -lio -lsysutil -lnet -lsysmodule -lrsx -lgcm_sys -lpngdec
 LIBDIRS := $(PORTLIBS)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
