@@ -1,8 +1,13 @@
 .SUFFIXES:
 ifeq ($(strip $(PSL1GHT)),)
-$(error "PSL1GHT must be set by the ps3dev toolchain")
+$(error "PSL1GHT must be set by the ps3dev toolchain)
 endif
 include $(PSL1GHT)/ppu_rules
+
+# GNU Make has a built-in LD=ld default. Override it explicitly so the
+# PS3 build always links through the PPU compiler driver.
+override LD := $(PREFIX)gcc
+export LD
 
 TARGET := ps3-toolkit
 BUILD := build
