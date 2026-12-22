@@ -8,6 +8,8 @@
 #include <io/pad.h>
 #include <rsx/rsx.h>
 #include "core/app_state.h"
+#include "core/app_catalog.h"
+#include <pngdec/pngdec.h>
 
 #define RSX_HOST_SIZE (8 * 1024 * 1024)
 #define RSX_CMD_SIZE  (64 * 1024)
@@ -23,6 +25,9 @@ static int front_buffer = 0;
 static int settings_selection = 0;
 static int show_status_panel = 1;
 static int frame_delay_us = 16000;
+static toolkit_app_catalog_t app_catalog;
+static int app_selection = 0;
+static int app_page = 0;
 
 static void toolkit_exit_callback(u64 status, u64 param, void *userdata)
 {
@@ -144,11 +149,8 @@ static void draw_card(u32 *fb, int x, int y, const char *name,
     fill_rect(fb, x, y, 184, 3, accent ? rgb(116,184,235) : rgb(48,70,91));
     fill_rect(fb, x + 12, y + 12, 66, 22, rgb(48,91,128));
     draw_text(fb, x + 18, y + 19, "TOOL", rgb(226,239,250), 1);
-    /* Abstract icon plate keeps the interface crisp without external assets. */
-    fill_rect(fb, x + 38, y + 54, 108, 74, rgb(25,35,46));
-    fill_rect(fb, x + 49, y + 65, 86, 52, accent ? rgb(49,73,91) : rgb(34,48,61));
-    fill_rect(fb, x + 88, y + 77, 8, 28, rgb(80,158,224));
-    fill_rect(fb, x + 78, y + 87, 28, 8, rgb(80,158,224));
+    /* Artwork is loaded from each installed title's real ICON0.PNG. */
+    fill_rect(fb, x + 10, y + 42, 164, 92, rgb(8,13,20));
     draw_text(fb, x + 12, y + 145, name, rgb(222,232,242), 1);
     draw_text(fb, x + 12, y + 164, detail, rgb(145,164,183), 1);
     if (selected) {
@@ -190,16 +192,21 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
     draw_text(fb, x0 + 170, 119, "HOME BREW COLLECTION", rgb(133,159,184), 1);
 
     if (state->screen == TOOLKIT_SCREEN_HOME || state->screen == TOOLKIT_SCREEN_GAME) {
-        draw_card(fb, 155, 155, "HOMEbrew", "TOOLS", selected == 0, 1);
-        draw_card(fb, 373, 155, "FILE IMPORT", "WIRELESS", selected == 2, 0);
-        draw_card(fb, 591, 155, "MEMORY", "MONITOR", selected == 3, 0);
-        draw_card(fb, 809, 155, "CONTROLLER", "STATUS", selected == 4, 0);
-        draw_card(fb, 1027, 155, "SETTINGS", "SYSTEM", selected == 5, 0);
-        draw_card(fb, 155, 365, "UPDATER", "RELEASES", 0, 0);
-        draw_card(fb, 373, 365, "BACKUP", "RESTORE", 0, 0);
-        draw_card(fb, 591, 365, "GAME DATA", "MANAGER", 0, 0);
-        draw_card(fb, 809, 365, "NETWORK", "STATUS", 0, 0);
-        draw_card(fb, 1027, 365, "ABOUT", "PS3 TOOLKIT", 0, 0);
+        int i;
+        draw_text(fb, x0, 139, "INSTALLED APPLICATIONS", muted, 1);
+        for (i = 0; i < 10; ++i) {
+            int index = app_page * 10 + i;
+            int x = 155 + (i % 5) * 218;
+            int y = 165 + (i / 5) * 210;
+            if (index < app_catalog.count) {
+                toolkit_app_entry_t *app = &app_catalog.entries[index];
+                draw_card(fb, x, y, app->title, app->title_id,
+                          index == app_selection, 0);
+            }
+        }
+        if (app_catalog.count == 0)
+            draw_text(fb, x0, 245, "NO INSTALLED TITLES FOUND IN /DEV_HDD0/GAME", white, 1);
+        draw_text(fb, x0, 600, "LEFT / RIGHT  CHANGE PAGE     X  LAUNCH SELECTED TITLE", muted, 1);
     } else if (state->screen == TOOLKIT_SCREEN_IMPORT) {
         draw_text(fb, x0, 180, "WIRELESS FILE IMPORT", white, 2);
         draw_text(fb, x0, 230, state->receiver_running ? "RECEIVER RUNNING" : "RECEIVER NOT STARTED", muted, 2);
@@ -279,6 +286,7 @@ int main(int argc, char **argv)
     (void)argc; (void)argv;
 
     toolkit_state_init(&state);
+    toolkit_catalog_scan(&app_catalog);
     sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, toolkit_exit_callback, NULL);
     ioPadInit(7);
     if (init_video() != 0) {
@@ -302,13 +310,27 @@ int main(int argc, char **argv)
                 int up = pad_data.BTN_UP;
                 int down = pad_data.BTN_DOWN;
                 connected = 1;
-                if (left && !prev_left) {
-                    if (state.screen > TOOLKIT_SCREEN_HOME) state.screen = (toolkit_screen_t)(state.screen - 1);
-                    else state.screen = TOOLKIT_SCREEN_SETTINGS;
-                }
-                if (right && !prev_right) {
-                    if (state.screen < TOOLKIT_SCREEN_SETTINGS) state.screen = (toolkit_screen_t)(state.screen + 1);
-                    else state.screen = TOOLKIT_SCREEN_HOME;
+                if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
+                    if (left && !prev_left && app_selection > 0) {
+                        app_selection--;
+                        app_page = app_selection / 10;
+                    }
+                    if (right && !prev_right && app_selection + 1 < app_catalog.count) {
+                        app_selection++;
+                        app_page = app_selection / 10;
+                    }
+                    if (up && !prev_up && app_selection >= 5) app_selection -= 5;
+                    if (down && !prev_down && app_selection + 5 < app_catalog.count) app_selection += 5;
+                    app_page = app_selection / 10;
+                } else {
+                    if (left && !prev_left) {
+                        if (state.screen > TOOLKIT_SCREEN_HOME) state.screen = (toolkit_screen_t)(state.screen - 1);
+                        else state.screen = TOOLKIT_SCREEN_SETTINGS;
+                    }
+                    if (right && !prev_right) {
+                        if (state.screen < TOOLKIT_SCREEN_SETTINGS) state.screen = (toolkit_screen_t)(state.screen + 1);
+                        else state.screen = TOOLKIT_SCREEN_HOME;
+                    }
                 }
                 if (cross && !prev_cross) {
                     int selected = state.screen == TOOLKIT_SCREEN_HOME ? 0 :
@@ -317,6 +339,8 @@ int main(int argc, char **argv)
                                    state.screen == TOOLKIT_SCREEN_MEMORY ? 3 :
                                    state.screen == TOOLKIT_SCREEN_CONTROLLER ? 4 : 5;
                     if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
+                        if (app_catalog.count > 0 && app_selection < app_catalog.count)
+                            toolkit_catalog_launch(&app_catalog.entries[app_selection]);
                         if (selected == 2) toolkit_state_open_import(&state);
                         else if (selected == 3) state.screen = TOOLKIT_SCREEN_MEMORY;
                         else if (selected == 4) state.screen = TOOLKIT_SCREEN_CONTROLLER;
