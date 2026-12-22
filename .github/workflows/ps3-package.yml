@@ -46,7 +46,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=ps3-toolchain
       - name: Build ELF, SELF and installable PKG
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/build" -w /build ps3-toolchain:cached bash -lc 'make -C ps3 -j2 && make -C ps3 pkg'
+          docker run --rm -v "$GITHUB_WORKSPACE:/build" -w /build ps3-toolchain:cached bash -c 'export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"; command -v ppu-gcc; command -v ppu-ld; make -C ps3 -j2 && make -C ps3 pkg'
       - name: Collect PKG
         run: |
           mkdir -p out
