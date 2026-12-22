@@ -310,6 +310,11 @@ int main(int argc, char **argv)
                     else state.screen = TOOLKIT_SCREEN_HOME;
                 }
                 if (cross && !prev_cross) {
+                    int selected = state.screen == TOOLKIT_SCREEN_HOME ? 0 :
+                                   state.screen == TOOLKIT_SCREEN_GAME ? 1 :
+                                   state.screen == TOOLKIT_SCREEN_IMPORT ? 2 :
+                                   state.screen == TOOLKIT_SCREEN_MEMORY ? 3 :
+                                   state.screen == TOOLKIT_SCREEN_CONTROLLER ? 4 : 5;
                     if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
                         if (selected == 2) toolkit_state_open_import(&state);
                         else if (selected == 3) state.screen = TOOLKIT_SCREEN_MEMORY;
