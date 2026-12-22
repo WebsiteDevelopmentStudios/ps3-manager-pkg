@@ -6,8 +6,8 @@ include $(PSL1GHT)/ppu_rules
 
 TARGET := ps3-toolkit
 BUILD := build
-SOURCES := src src/core src/import_server
-INCLUDES := include src src/core src/import_server
+SOURCES := src src/core src/import_server src/updater
+INCLUDES := include src src/core src/import_server src/updater
 TITLE := PS3 Toolkit
 APPID := PKTK00001
 CONTENTID := UP0001-$(APPID)_00-PS3TOOLKIT000001
