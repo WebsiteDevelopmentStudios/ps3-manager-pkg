@@ -20,6 +20,9 @@ static u32 screen_width = 1280;
 static u32 screen_height = 720;
 static u32 screen_pitch = 1280 * 4;
 static int front_buffer = 0;
+static int settings_selection = 0;
+static int show_status_panel = 1;
+static int frame_delay_us = 16000;
 
 static void toolkit_exit_callback(u64 status, u64 param, void *userdata)
 {
@@ -182,23 +185,30 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
         draw_text(fb, 88, 365, "X  SELECT     O  BACK", muted, 1);
     } else if (state->screen == TOOLKIT_SCREEN_SETTINGS) {
         draw_text(fb, 88, 235, "SYSTEM SETTINGS", white, 2);
-        draw_text(fb, 88, 285, "DISPLAY  STANDARD PS3 THEME", muted, 1);
-        draw_text(fb, 88, 325, "TARGET  HEN 4.93", muted, 1);
-        draw_text(fb, 88, 365, "PROFILE  PS3 SLIM", muted, 1);
+        draw_text(fb, 88, 275, "UP / DOWN  SELECT OPTION", muted, 1);
+        fill_rect(fb, 82, 310 + settings_selection * 58, 590, 43, rgb(54,91,125));
+        draw_text(fb, 102, 325, "STATUS PANEL", settings_selection == 0 ? white : muted, 1);
+        draw_text(fb, 420, 325, show_status_panel ? "ON" : "OFF", white, 1);
+        draw_text(fb, 102, 383, "FRAME PACING", settings_selection == 1 ? white : muted, 1);
+        draw_text(fb, 420, 383, frame_delay_us == 16000 ? "60 FPS" : "30 FPS", white, 1);
+        draw_text(fb, 102, 441, "EXIT TOOLKIT", settings_selection == 2 ? white : muted, 1);
+        draw_text(fb, 88, 510, "X  CHANGE / EXIT", white, 1);
     } else {
         draw_text(fb, 88, 235, "GAME UTILITIES", white, 2);
         draw_text(fb, 88, 285, "GAME-SPECIFIC TOOLS WILL APPEAR HERE.", muted, 1);
     }
 
-    /* Right-side information panel. */
-    fill_rect(fb, (int)screen_width - 420, 190, 350, 310, rgb(27,39,52));
-    fill_rect(fb, (int)screen_width - 420, 190, 3, 310, rgb(89,126,157));
-    draw_text(fb, (int)screen_width - 390, 220, "CONSOLE", muted, 1);
-    draw_text(fb, (int)screen_width - 390, 255, "PLAYSTATION 3", white, 2);
-    draw_text(fb, (int)screen_width - 390, 305, "FIRMWARE", muted, 1);
-    draw_text(fb, (int)screen_width - 390, 338, "HEN 4.93 TARGET", white, 1);
-    draw_text(fb, (int)screen_width - 390, 385, "CONTROLLER", muted, 1);
-    draw_text(fb, (int)screen_width - 390, 418, controller_connected ? "CONNECTED" : "DISCONNECTED", white, 1);
+    /* Optional right-side console information panel. */
+    if (show_status_panel) {
+        fill_rect(fb, (int)screen_width - 420, 190, 350, 310, rgb(27,39,52));
+        fill_rect(fb, (int)screen_width - 420, 190, 3, 310, rgb(89,126,157));
+        draw_text(fb, (int)screen_width - 390, 220, "CONSOLE", muted, 1);
+        draw_text(fb, (int)screen_width - 390, 255, "PLAYSTATION 3", white, 2);
+        draw_text(fb, (int)screen_width - 390, 305, "FIRMWARE", muted, 1);
+        draw_text(fb, (int)screen_width - 390, 338, "HEN 4.93 TARGET", white, 1);
+        draw_text(fb, (int)screen_width - 390, 385, "CONTROLLER", muted, 1);
+        draw_text(fb, (int)screen_width - 390, 418, controller_connected ? "CONNECTED" : "DISCONNECTED", white, 1);
+    }
 
     fill_rect(fb, 0, (int)screen_height - 48, screen_width, 1, rgb(76,94,111));
     draw_text(fb, 56, (int)screen_height - 29, "X  SELECT", white, 1);
@@ -295,7 +305,15 @@ int main(int argc, char **argv)
                     toolkit_state_close_import(&state);
                     state.screen = TOOLKIT_SCREEN_HOME;
                 }
-                (void)up; (void)down;
+                if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
+                    if (up && !prev_up && settings_selection > 0) settings_selection--;
+                    if (down && !prev_down && settings_selection < 2) settings_selection++;
+                    if (cross && !prev_cross) {
+                        if (settings_selection == 0) show_status_panel = !show_status_panel;
+                        else if (settings_selection == 1) frame_delay_us = (frame_delay_us == 16000) ? 33000 : 16000;
+                        else running = 0;
+                    }
+                }
                 prev_cross = cross; prev_circle = circle;
                 prev_left = left; prev_right = right;
                 prev_up = up; prev_down = down;
@@ -307,7 +325,7 @@ int main(int argc, char **argv)
         draw_ui(framebuffer[current_buffer], &state, connected);
         present_frame(current_buffer);
         front_buffer = current_buffer;
-        usleep(16000);
+        usleep(frame_delay_us);
     }
     ioPadEnd();
     return 0;
