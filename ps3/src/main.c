@@ -114,20 +114,20 @@ static void draw_text(u32 *fb, int x, int y, const char *text, u32 color, int sc
     }
 }
 
-static void draw_category(u32 *fb, int x, const char *name, int selected)
+static void draw_category(u32 *fb, int y, const char *name, int selected)
 {
-    u32 text_color = selected ? rgb(255,255,255) : rgb(155,169,184);
+    u32 color = selected ? rgb(255,174,20) : rgb(151,158,164);
     if (selected) {
-        fill_rect(fb, x - 12, 88, 150, 42, rgb(54,91,125));
-        fill_rect(fb, x - 12, 128, 150, 2, rgb(164,190,211));
+        fill_rect(fb, 36, y - 8, 88, 52, rgb(38,45,49));
+        fill_rect(fb, 36, y + 42, 88, 2, rgb(255,174,20));
     }
-    draw_text(fb, x, 104, name, text_color, 2);
+    draw_text(fb, 58, y + 8, name, color, 2);
 }
 
 static const char *screen_name(toolkit_screen_t screen)
 {
     switch (screen) {
-    case TOOLKIT_SCREEN_GAME: return "GAMES";
+    case TOOLKIT_SCREEN_GAME: return "HOMEBREW";
     case TOOLKIT_SCREEN_IMPORT: return "IMPORT";
     case TOOLKIT_SCREEN_MEMORY: return "MEMORY";
     case TOOLKIT_SCREEN_CONTROLLER: return "CONTROLLER";
@@ -136,86 +136,97 @@ static const char *screen_name(toolkit_screen_t screen)
     }
 }
 
-static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connected)
+static void draw_card(u32 *fb, int x, int y, const char *name,
+                      const char *detail, int selected, int accent)
 {
-    u32 white = rgb(242,246,250);
-    u32 muted = rgb(166,181,197);
-    u32 blue = rgb(104,160,205);
-    const char *heading = screen_name(state->screen);
-    draw_gradient(fb);
-
-    /* Restrained PS3-inspired chrome: cool blue glass strip and fine separators. */
-    fill_rect(fb, 0, 0, screen_width, 5, rgb(67,112,151));
-    draw_text(fb, 56, 38, "PS3 TOOLKIT", white, 3);
-    draw_text(fb, 58, 65, "SYSTEM UTILITY", muted, 1);
-    draw_category(fb, 56, "HOME", state->screen == TOOLKIT_SCREEN_HOME);
-    draw_category(fb, 218, "GAMES", state->screen == TOOLKIT_SCREEN_GAME);
-    draw_category(fb, 380, "IMPORT", state->screen == TOOLKIT_SCREEN_IMPORT);
-    draw_category(fb, 542, "MEMORY", state->screen == TOOLKIT_SCREEN_MEMORY);
-    draw_category(fb, 704, "PAD", state->screen == TOOLKIT_SCREEN_CONTROLLER);
-    draw_category(fb, 866, "SETTINGS", state->screen == TOOLKIT_SCREEN_SETTINGS);
-    fill_rect(fb, 56, 153, screen_width - 112, 1, rgb(76,94,111));
-
-    draw_text(fb, 62, 190, heading, white, 3);
-    fill_rect(fb, 62, 222, 5, 36, blue);
-
-    if (state->screen == TOOLKIT_SCREEN_HOME) {
-        draw_text(fb, 88, 235, "WELCOME TO PS3 TOOLKIT", white, 2);
-        draw_text(fb, 88, 285, "A COLLECTION OF CONSOLE UTILITIES", muted, 1);
-        fill_rect(fb, 62, 355, 500, 1, rgb(72,91,108));
-        draw_text(fb, 62, 390, "X  OPEN IMPORT", white, 2);
-        draw_text(fb, 62, 430, "LEFT / RIGHT  CHANGE CATEGORY", muted, 1);
-        draw_text(fb, 62, 458, "O  RETURN TO HOME", muted, 1);
-    } else if (state->screen == TOOLKIT_SCREEN_IMPORT) {
-        draw_text(fb, 88, 235, "WIRELESS FILE IMPORT", white, 2);
-        draw_text(fb, 88, 285, "RECEIVER SERVICE STATUS", muted, 1);
-        fill_rect(fb, 88, 315, 520, 68, rgb(30,43,57));
-        draw_text(fb, 110, 340, state->receiver_running ? "RECEIVER RUNNING" : "RECEIVER NOT STARTED", white, 2);
-        draw_text(fb, 88, 420, "THE IMPORT UI IS READY.", muted, 1);
-        draw_text(fb, 88, 448, "NETWORK RECEIVER INTEGRATION IS NEXT.", muted, 1);
-        draw_text(fb, 88, 500, "O  BACK", white, 1);
-    } else if (state->screen == TOOLKIT_SCREEN_MEMORY) {
-        draw_text(fb, 88, 235, "MEMORY MONITOR", white, 2);
-        draw_text(fb, 88, 285, "MEMORY SERVICE IS INITIALIZED ON DEMAND.", muted, 1);
-        draw_text(fb, 88, 325, "LIVE MEMORY METRICS ARE NOT YET CONNECTED.", muted, 1);
-    } else if (state->screen == TOOLKIT_SCREEN_CONTROLLER) {
-        draw_text(fb, 88, 235, "CONTROLLER STATUS", white, 2);
-        draw_text(fb, 88, 285, controller_connected ? "PORT 1  CONNECTED" : "PORT 1  NOT CONNECTED", white, 2);
-        draw_text(fb, 88, 335, "D-PAD  NAVIGATE", muted, 1);
-        draw_text(fb, 88, 365, "X  SELECT     O  BACK", muted, 1);
-    } else if (state->screen == TOOLKIT_SCREEN_SETTINGS) {
-        draw_text(fb, 88, 235, "SYSTEM SETTINGS", white, 2);
-        draw_text(fb, 88, 275, "UP / DOWN  SELECT OPTION", muted, 1);
-        fill_rect(fb, 82, 310 + settings_selection * 58, 590, 43, rgb(54,91,125));
-        draw_text(fb, 102, 325, "STATUS PANEL", settings_selection == 0 ? white : muted, 1);
-        draw_text(fb, 420, 325, show_status_panel ? "ON" : "OFF", white, 1);
-        draw_text(fb, 102, 383, "FRAME PACING", settings_selection == 1 ? white : muted, 1);
-        draw_text(fb, 420, 383, frame_delay_us == 16000 ? "60 FPS" : "30 FPS", white, 1);
-        draw_text(fb, 102, 441, "EXIT TOOLKIT", settings_selection == 2 ? white : muted, 1);
-        draw_text(fb, 88, 510, "X  CHANGE / EXIT", white, 1);
-    } else {
-        draw_text(fb, 88, 235, "GAME UTILITIES", white, 2);
-        draw_text(fb, 88, 285, "GAME-SPECIFIC TOOLS WILL APPEAR HERE.", muted, 1);
+    u32 base = accent ? rgb(35,48,59) : rgb(15,21,29);
+    fill_rect(fb, x, y, 184, 184, base);
+    fill_rect(fb, x, y, 184, 5, accent ? rgb(255,174,20) : rgb(69,83,96));
+    fill_rect(fb, x + 12, y + 12, 66, 22, rgb(255,185,54));
+    draw_text(fb, x + 18, y + 19, "TOOL", rgb(25,27,29), 1);
+    /* Abstract icon plate keeps the interface crisp without external assets. */
+    fill_rect(fb, x + 38, y + 54, 108, 74, rgb(25,35,46));
+    fill_rect(fb, x + 49, y + 65, 86, 52, accent ? rgb(49,73,91) : rgb(34,48,61));
+    fill_rect(fb, x + 88, y + 77, 8, 28, rgb(255,174,20));
+    fill_rect(fb, x + 78, y + 87, 28, 8, rgb(255,174,20));
+    draw_text(fb, x + 12, y + 145, name, rgb(238,240,242), 1);
+    draw_text(fb, x + 12, y + 164, detail, rgb(168,174,180), 1);
+    if (selected) {
+        fill_rect(fb, x - 3, y - 3, 190, 3, rgb(255,174,20));
+        fill_rect(fb, x - 3, y + 184, 190, 3, rgb(255,174,20));
+        fill_rect(fb, x - 3, y, 3, 184, rgb(255,174,20));
+        fill_rect(fb, x + 184, y, 3, 184, rgb(255,174,20));
+        fill_rect(fb, x - 8, y - 8, 200, 2, rgb(255,174,20));
     }
-
-    /* Optional right-side console information panel. */
-    if (show_status_panel) {
-        fill_rect(fb, (int)screen_width - 420, 190, 350, 310, rgb(27,39,52));
-        fill_rect(fb, (int)screen_width - 420, 190, 3, 310, rgb(89,126,157));
-        draw_text(fb, (int)screen_width - 390, 220, "CONSOLE", muted, 1);
-        draw_text(fb, (int)screen_width - 390, 255, "PLAYSTATION 3", white, 2);
-        draw_text(fb, (int)screen_width - 390, 305, "FIRMWARE", muted, 1);
-        draw_text(fb, (int)screen_width - 390, 338, "HEN 4.93 TARGET", white, 1);
-        draw_text(fb, (int)screen_width - 390, 385, "CONTROLLER", muted, 1);
-        draw_text(fb, (int)screen_width - 390, 418, controller_connected ? "CONNECTED" : "DISCONNECTED", white, 1);
-    }
-
-    fill_rect(fb, 0, (int)screen_height - 48, screen_width, 1, rgb(76,94,111));
-    draw_text(fb, 56, (int)screen_height - 29, "X  SELECT", white, 1);
-    draw_text(fb, 190, (int)screen_height - 29, "O  BACK", muted, 1);
-    draw_text(fb, (int)screen_width - 250, (int)screen_height - 29, "PS3 TOOLKIT", muted, 1);
 }
 
+static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connected)
+{
+    u32 white = rgb(239,240,241);
+    u32 muted = rgb(158,160,161);
+    int selected = state->screen == TOOLKIT_SCREEN_HOME ? 0 :
+                   state->screen == TOOLKIT_SCREEN_GAME ? 1 :
+                   state->screen == TOOLKIT_SCREEN_IMPORT ? 2 :
+                   state->screen == TOOLKIT_SCREEN_MEMORY ? 3 :
+                   state->screen == TOOLKIT_SCREEN_CONTROLLER ? 4 : 5;
+    int x0 = 155;
+    draw_gradient(fb);
+    /* Dark store-like backdrop and slim navigation rail. */
+    fill_rect(fb, 0, 0, screen_width, 720, rgb(17,17,17));
+    fill_rect(fb, 0, 0, 128, screen_height, rgb(14,23,29));
+    fill_rect(fb, 0, 0, screen_width, 76, rgb(18,18,18));
+    draw_text(fb, 64, 35, "PS3", rgb(190,198,205), 2);
+    draw_text(fb, 155, 34, "PS3 TOOLKIT", white, 3);
+    draw_text(fb, (int)screen_width - 145, 39, "HEN 4.93", white, 1);
+    draw_category(fb, 105, "HOME", state->screen == TOOLKIT_SCREEN_HOME);
+    draw_category(fb, 165, "GAMES", state->screen == TOOLKIT_SCREEN_GAME);
+    draw_category(fb, 225, "IMPORT", state->screen == TOOLKIT_SCREEN_IMPORT);
+    draw_category(fb, 285, "MEMORY", state->screen == TOOLKIT_SCREEN_MEMORY);
+    draw_category(fb, 345, "PAD", state->screen == TOOLKIT_SCREEN_CONTROLLER);
+    draw_category(fb, 405, "SET", state->screen == TOOLKIT_SCREEN_SETTINGS);
+    draw_category(fb, 465, "EXIT", 0);
+    draw_text(fb, x0, 110, screen_name(state->screen), white, 3);
+    draw_text(fb, x0 + 170, 119, "TOOLKIT UTILITIES", muted, 1);
+
+    if (state->screen == TOOLKIT_SCREEN_HOME || state->screen == TOOLKIT_SCREEN_GAME) {
+        draw_card(fb, 155, 155, "HOMEbrew", "TOOLS", selected == 0, 1);
+        draw_card(fb, 373, 155, "FILE IMPORT", "WIRELESS", selected == 2, 0);
+        draw_card(fb, 591, 155, "MEMORY", "MONITOR", selected == 3, 0);
+        draw_card(fb, 809, 155, "CONTROLLER", "STATUS", selected == 4, 0);
+        draw_card(fb, 1027, 155, "SETTINGS", "SYSTEM", selected == 5, 0);
+        draw_card(fb, 155, 365, "UPDATER", "RELEASES", 0, 0);
+        draw_card(fb, 373, 365, "BACKUP", "RESTORE", 0, 0);
+        draw_card(fb, 591, 365, "GAME DATA", "MANAGER", 0, 0);
+        draw_card(fb, 809, 365, "NETWORK", "STATUS", 0, 0);
+        draw_card(fb, 1027, 365, "ABOUT", "PS3 TOOLKIT", 0, 0);
+    } else if (state->screen == TOOLKIT_SCREEN_IMPORT) {
+        draw_text(fb, x0, 180, "WIRELESS FILE IMPORT", white, 2);
+        draw_text(fb, x0, 230, state->receiver_running ? "RECEIVER RUNNING" : "RECEIVER NOT STARTED", muted, 2);
+        draw_text(fb, x0, 285, "OPEN THE IMPORT PORTAL ON YOUR PHONE OR PC.", white, 1);
+        draw_text(fb, x0, 325, "RECEIVER SERVICE INTEGRATION IS STILL IN PROGRESS.", muted, 1);
+    } else if (state->screen == TOOLKIT_SCREEN_MEMORY) {
+        draw_text(fb, x0, 180, "MEMORY MONITOR", white, 2);
+        draw_text(fb, x0, 230, "LIVE MEMORY METRICS ARE NOT YET CONNECTED.", muted, 1);
+    } else if (state->screen == TOOLKIT_SCREEN_CONTROLLER) {
+        draw_text(fb, x0, 180, "CONTROLLER STATUS", white, 2);
+        draw_text(fb, x0, 230, controller_connected ? "PORT 1 CONNECTED" : "PORT 1 NOT CONNECTED", muted, 2);
+    } else if (state->screen == TOOLKIT_SCREEN_SETTINGS) {
+        draw_text(fb, x0, 165, "SYSTEM SETTINGS", white, 2);
+        draw_text(fb, x0, 205, "UP / DOWN SELECT   X CHANGE", muted, 1);
+        fill_rect(fb, x0 - 8, 240 + settings_selection * 58, 560, 43, rgb(54,65,73));
+        draw_text(fb, x0 + 12, 255, "STATUS PANEL", settings_selection == 0 ? white : muted, 1);
+        draw_text(fb, x0 + 400, 255, show_status_panel ? "ON" : "OFF", white, 1);
+        draw_text(fb, x0 + 12, 313, "FRAME PACING", settings_selection == 1 ? white : muted, 1);
+        draw_text(fb, x0 + 400, 313, frame_delay_us == 16000 ? "60 FPS" : "30 FPS", white, 1);
+        draw_text(fb, x0 + 12, 371, "EXIT TOOLKIT", settings_selection == 2 ? white : muted, 1);
+    }
+
+    fill_rect(fb, 0, (int)screen_height - 56, screen_width, 1, rgb(57,57,57));
+    draw_text(fb, 155, (int)screen_height - 32, "X OPEN", white, 1);
+    draw_text(fb, 263, (int)screen_height - 32, "O BACK", muted, 1);
+    draw_text(fb, 880, (int)screen_height - 32, "START OPTIONS", muted, 1);
+    draw_text(fb, 1080, (int)screen_height - 32, "O EXIT", muted, 1);
+}
 static int init_video(void)
 {
     videoState video_state;
@@ -299,7 +310,13 @@ int main(int argc, char **argv)
                     else state.screen = TOOLKIT_SCREEN_HOME;
                 }
                 if (cross && !prev_cross) {
-                    if (state.screen == TOOLKIT_SCREEN_HOME) toolkit_state_open_import(&state);
+                    if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
+                        if (selected == 2) toolkit_state_open_import(&state);
+                        else if (selected == 3) state.screen = TOOLKIT_SCREEN_MEMORY;
+                        else if (selected == 4) state.screen = TOOLKIT_SCREEN_CONTROLLER;
+                        else if (selected == 5) state.screen = TOOLKIT_SCREEN_SETTINGS;
+                        else if (selected == 0) state.screen = TOOLKIT_SCREEN_GAME;
+                    }
                 }
                 if (circle && !prev_circle) {
                     toolkit_state_close_import(&state);
