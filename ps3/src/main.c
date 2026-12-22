@@ -116,10 +116,10 @@ static void draw_text(u32 *fb, int x, int y, const char *text, u32 color, int sc
 
 static void draw_category(u32 *fb, int y, const char *name, int selected)
 {
-    u32 color = selected ? rgb(255,174,20) : rgb(151,158,164);
+    u32 color = selected ? rgb(205,229,255) : rgb(135,151,168);
     if (selected) {
-        fill_rect(fb, 36, y - 8, 88, 52, rgb(38,45,49));
-        fill_rect(fb, 36, y + 42, 88, 2, rgb(255,174,20));
+        fill_rect(fb, 36, y - 8, 88, 52, rgb(28,48,68));
+        fill_rect(fb, 36, y + 42, 88, 2, rgb(80,158,224));
     }
     draw_text(fb, 58, y + 8, name, color, 2);
 }
@@ -139,24 +139,24 @@ static const char *screen_name(toolkit_screen_t screen)
 static void draw_card(u32 *fb, int x, int y, const char *name,
                       const char *detail, int selected, int accent)
 {
-    u32 base = accent ? rgb(35,48,59) : rgb(15,21,29);
+    u32 base = accent ? rgb(34,54,76) : rgb(19,29,42);
     fill_rect(fb, x, y, 184, 184, base);
-    fill_rect(fb, x, y, 184, 5, accent ? rgb(255,174,20) : rgb(69,83,96));
-    fill_rect(fb, x + 12, y + 12, 66, 22, rgb(255,185,54));
-    draw_text(fb, x + 18, y + 19, "TOOL", rgb(25,27,29), 1);
+    fill_rect(fb, x, y, 184, 3, accent ? rgb(116,184,235) : rgb(48,70,91));
+    fill_rect(fb, x + 12, y + 12, 66, 22, rgb(48,91,128));
+    draw_text(fb, x + 18, y + 19, "TOOL", rgb(226,239,250), 1);
     /* Abstract icon plate keeps the interface crisp without external assets. */
     fill_rect(fb, x + 38, y + 54, 108, 74, rgb(25,35,46));
     fill_rect(fb, x + 49, y + 65, 86, 52, accent ? rgb(49,73,91) : rgb(34,48,61));
-    fill_rect(fb, x + 88, y + 77, 8, 28, rgb(255,174,20));
-    fill_rect(fb, x + 78, y + 87, 28, 8, rgb(255,174,20));
-    draw_text(fb, x + 12, y + 145, name, rgb(238,240,242), 1);
-    draw_text(fb, x + 12, y + 164, detail, rgb(168,174,180), 1);
+    fill_rect(fb, x + 88, y + 77, 8, 28, rgb(80,158,224));
+    fill_rect(fb, x + 78, y + 87, 28, 8, rgb(80,158,224));
+    draw_text(fb, x + 12, y + 145, name, rgb(222,232,242), 1);
+    draw_text(fb, x + 12, y + 164, detail, rgb(145,164,183), 1);
     if (selected) {
-        fill_rect(fb, x - 3, y - 3, 190, 3, rgb(255,174,20));
-        fill_rect(fb, x - 3, y + 184, 190, 3, rgb(255,174,20));
-        fill_rect(fb, x - 3, y, 3, 184, rgb(255,174,20));
-        fill_rect(fb, x + 184, y, 3, 184, rgb(255,174,20));
-        fill_rect(fb, x - 8, y - 8, 200, 2, rgb(255,174,20));
+        fill_rect(fb, x - 3, y - 3, 190, 3, rgb(80,158,224));
+        fill_rect(fb, x - 3, y + 184, 190, 3, rgb(80,158,224));
+        fill_rect(fb, x - 3, y, 3, 184, rgb(80,158,224));
+        fill_rect(fb, x + 184, y, 3, 184, rgb(80,158,224));
+        fill_rect(fb, x - 8, y - 8, 200, 2, rgb(80,158,224));
     }
 }
 
@@ -173,10 +173,11 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
     draw_gradient(fb);
     /* Dark store-like backdrop and slim navigation rail. */
     fill_rect(fb, 0, 0, screen_width, 720, rgb(17,17,17));
-    fill_rect(fb, 0, 0, 128, screen_height, rgb(14,23,29));
-    fill_rect(fb, 0, 0, screen_width, 76, rgb(18,18,18));
+    fill_rect(fb, 0, 0, 128, screen_height, rgb(12,22,34));
+    fill_rect(fb, 0, 0, screen_width, 76, rgb(12,18,27));
+    fill_rect(fb, 0, 75, screen_width, 2, rgb(44,78,108));
     draw_text(fb, 64, 35, "PS3", rgb(190,198,205), 2);
-    draw_text(fb, 155, 34, "PS3 TOOLKIT", white, 3);
+    draw_text(fb, 155, 34, "PS3 TOOLKIT", rgb(218,232,245), 3);
     draw_text(fb, (int)screen_width - 145, 39, "HEN 4.93", white, 1);
     draw_category(fb, 105, "HOME", state->screen == TOOLKIT_SCREEN_HOME);
     draw_category(fb, 165, "GAMES", state->screen == TOOLKIT_SCREEN_GAME);
@@ -186,7 +187,7 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
     draw_category(fb, 405, "SET", state->screen == TOOLKIT_SCREEN_SETTINGS);
     draw_category(fb, 465, "EXIT", 0);
     draw_text(fb, x0, 110, screen_name(state->screen), white, 3);
-    draw_text(fb, x0 + 170, 119, "TOOLKIT UTILITIES", muted, 1);
+    draw_text(fb, x0 + 170, 119, "HOME BREW COLLECTION", rgb(133,159,184), 1);
 
     if (state->screen == TOOLKIT_SCREEN_HOME || state->screen == TOOLKIT_SCREEN_GAME) {
         draw_card(fb, 155, 155, "HOMEbrew", "TOOLS", selected == 0, 1);
@@ -221,7 +222,7 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
         draw_text(fb, x0 + 12, 371, "EXIT TOOLKIT", settings_selection == 2 ? white : muted, 1);
     }
 
-    fill_rect(fb, 0, (int)screen_height - 56, screen_width, 1, rgb(57,57,57));
+    fill_rect(fb, 0, (int)screen_height - 56, screen_width, 1, rgb(48,76,101));
     draw_text(fb, 155, (int)screen_height - 32, "X OPEN", white, 1);
     draw_text(fb, 263, (int)screen_height - 32, "O BACK", muted, 1);
     draw_text(fb, 880, (int)screen_height - 32, "START OPTIONS", muted, 1);
