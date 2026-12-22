@@ -15,6 +15,8 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror ps3/src/import_server/path_policy.c ps3/tests/path_policy_test.c -o /tmp/path-policy-test
           /tmp/path-policy-test
+          cc -std=c99 -Wall -Wextra -Werror ps3/src/updater/updater.c ps3/tests/updater_test.c -o /tmp/updater-test
+          /tmp/updater-test
   package:
     needs: policy-tests
     runs-on: ubuntu-latest
