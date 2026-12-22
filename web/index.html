@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101116">
+<title>PS3 Toolkit · Import</title><link rel="stylesheet" href="style.css">
+</head>
+<body><main class="shell">
+<header><a class="brand" href="./"><span class="mark">P3</span> PS3 <b>Toolkit</b></a><span class="status">LOCAL TRANSFER PORTAL</span></header>
+<section class="hero"><p class="eyebrow">WIRELESS FILE TRANSFER</p><h1>Send files to<br><span>your PlayStation.</span></h1><p class="intro">Choose files on this device and send them to the Import receiver running inside PS3 Toolkit.</p></section>
+<section class="panel"><p class="eyebrow">01 / CONNECTION</p><h2>Connect to your PS3</h2><label for="consoleAddress">PS3 address</label><div class="connect"><input id="consoleAddress" type="url" placeholder="http://192.168.1.100:8080"><button id="checkConnection">Check</button></div><p id="connectionStatus" class="hint" role="status">On your PS3, open Game → Import to show its address and pairing code.</p><label for="pairCode">Pairing code</label><input id="pairCode" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="One-time code from your PS3"></section>
+<section class="panel"><p class="eyebrow">02 / FILES</p><h2>Choose what to send</h2><label class="drop" for="files"><strong>＋ Choose files</strong><span>or drop them here</span><small>Multiple files supported</small></label><input id="files" class="hidden" type="file" multiple><ul id="fileList"></ul><label for="destination">Import destination</label><select id="destination"><option value="inbox">Toolkit Inbox (safe staging)</option></select><button id="sendFiles" class="send" disabled>Send files to PS3 →</button><p id="transferStatus" class="hint" role="status">Files will not be sent until you press the button.</p></section>
+<footer>PS3 Toolkit · Local network transfers · Pairing required</footer></main><script src="app.js"></script></body></html>
