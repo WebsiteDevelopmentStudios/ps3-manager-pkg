@@ -219,11 +219,12 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
                 toolkit_app_entry_t *app = &app_catalog.entries[index];
                 draw_card(fb, x, y, app->title, app->title_id,
                           index == app_selection, 0);
+                draw_app_icon(fb, x + 10, y + 42, app);
             }
         }
         if (app_catalog.count == 0)
             draw_text(fb, x0, 245, "NO INSTALLED TITLES FOUND IN /DEV_HDD0/GAME", white, 1);
-        draw_text(fb, x0, 600, "LEFT / RIGHT  CHANGE PAGE     X  LAUNCH SELECTED TITLE", muted, 1);
+        draw_text(fb, x0, 600, "D-PAD SELECT   X OPEN   L1/R1 CATEGORIES   TRIANGLE REFRESH", muted, 1);
     } else if (state->screen == TOOLKIT_SCREEN_IMPORT) {
         draw_text(fb, x0, 180, "WIRELESS FILE IMPORT", white, 2);
         draw_text(fb, x0, 230, state->receiver_running ? "RECEIVER RUNNING" : "RECEIVER NOT STARTED", muted, 2);
@@ -249,7 +250,7 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
     fill_rect(fb, 0, (int)screen_height - 56, screen_width, 1, rgb(48,76,101));
     draw_text(fb, 155, (int)screen_height - 32, "X OPEN", white, 1);
     draw_text(fb, 263, (int)screen_height - 32, "O BACK", muted, 1);
-    draw_text(fb, 880, (int)screen_height - 32, "START OPTIONS", muted, 1);
+    draw_text(fb, 880, (int)screen_height - 32, "L1/R1 CATEGORIES", muted, 1);
     draw_text(fb, 1080, (int)screen_height - 32, "O EXIT", muted, 1);
 }
 static int init_video(void)
@@ -299,7 +300,7 @@ int main(int argc, char **argv)
     padInfo pad_info;
     padData pad_data;
     int prev_cross = 0, prev_circle = 0, prev_left = 0, prev_right = 0;
-    int prev_up = 0, prev_down = 0;
+    int prev_up = 0, prev_down = 0, prev_l1 = 0, prev_r1 = 0, prev_triangle = 0;
     (void)argc; (void)argv;
 
     toolkit_state_init(&state);
@@ -326,43 +327,43 @@ int main(int argc, char **argv)
                 int right = pad_data.BTN_RIGHT;
                 int up = pad_data.BTN_UP;
                 int down = pad_data.BTN_DOWN;
+                int l1 = pad_data.BTN_L1;
+                int r1 = pad_data.BTN_R1;
+                int triangle = pad_data.BTN_TRIANGLE;
                 connected = 1;
+                /* L1/R1 move through the category rail. */
+                if (l1 && !prev_l1) {
+                    if (state.screen == TOOLKIT_SCREEN_HOME) state.screen = TOOLKIT_SCREEN_SETTINGS;
+                    else if (state.screen == TOOLKIT_SCREEN_SETTINGS) running = 0;
+                    else state.screen = (toolkit_screen_t)(state.screen - 1);
+                }
+                if (r1 && !prev_r1) {
+                    if (state.screen == TOOLKIT_SCREEN_SETTINGS) state.screen = TOOLKIT_SCREEN_HOME;
+                    else if (state.screen < TOOLKIT_SCREEN_SETTINGS) state.screen = (toolkit_screen_t)(state.screen + 1);
+                }
                 if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
-                    if (left && !prev_left && app_selection > 0) {
-                        app_selection--;
-                        app_page = app_selection / 10;
-                    }
-                    if (right && !prev_right && app_selection + 1 < app_catalog.count) {
-                        app_selection++;
-                        app_page = app_selection / 10;
-                    }
+                    if (left && !prev_left && app_selection > 0) app_selection--;
+                    if (right && !prev_right && app_selection + 1 < app_catalog.count) app_selection++;
                     if (up && !prev_up && app_selection >= 5) app_selection -= 5;
                     if (down && !prev_down && app_selection + 5 < app_catalog.count) app_selection += 5;
                     app_page = app_selection / 10;
-                } else {
-                    if (left && !prev_left) {
-                        if (state.screen > TOOLKIT_SCREEN_HOME) state.screen = (toolkit_screen_t)(state.screen - 1);
-                        else state.screen = TOOLKIT_SCREEN_SETTINGS;
-                    }
-                    if (right && !prev_right) {
-                        if (state.screen < TOOLKIT_SCREEN_SETTINGS) state.screen = (toolkit_screen_t)(state.screen + 1);
-                        else state.screen = TOOLKIT_SCREEN_HOME;
-                    }
+                }
+                if (triangle && !prev_triangle) {
+                    toolkit_catalog_scan(&app_catalog);
+                    if (app_selection >= app_catalog.count)
+                        app_selection = app_catalog.count > 0 ? app_catalog.count - 1 : 0;
+                    app_page = app_selection / 10;
                 }
                 if (cross && !prev_cross) {
-                    int selected = state.screen == TOOLKIT_SCREEN_HOME ? 0 :
-                                   state.screen == TOOLKIT_SCREEN_GAME ? 1 :
-                                   state.screen == TOOLKIT_SCREEN_IMPORT ? 2 :
-                                   state.screen == TOOLKIT_SCREEN_MEMORY ? 3 :
-                                   state.screen == TOOLKIT_SCREEN_CONTROLLER ? 4 : 5;
                     if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
                         if (app_catalog.count > 0 && app_selection < app_catalog.count)
                             toolkit_catalog_launch(&app_catalog.entries[app_selection]);
-                        if (selected == 2) toolkit_state_open_import(&state);
-                        else if (selected == 3) state.screen = TOOLKIT_SCREEN_MEMORY;
-                        else if (selected == 4) state.screen = TOOLKIT_SCREEN_CONTROLLER;
-                        else if (selected == 5) state.screen = TOOLKIT_SCREEN_SETTINGS;
-                        else if (selected == 0) state.screen = TOOLKIT_SCREEN_GAME;
+                    } else if (state.screen == TOOLKIT_SCREEN_IMPORT) {
+                        toolkit_state_open_import(&state);
+                    } else if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
+                        if (settings_selection == 0) show_status_panel = !show_status_panel;
+                        else if (settings_selection == 1) frame_delay_us = (frame_delay_us == 16000) ? 33000 : 16000;
+                        else running = 0;
                     }
                 }
                 if (circle && !prev_circle) {
@@ -372,18 +373,14 @@ int main(int argc, char **argv)
                 if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
                     if (up && !prev_up && settings_selection > 0) settings_selection--;
                     if (down && !prev_down && settings_selection < 2) settings_selection++;
-                    if (cross && !prev_cross) {
-                        if (settings_selection == 0) show_status_panel = !show_status_panel;
-                        else if (settings_selection == 1) frame_delay_us = (frame_delay_us == 16000) ? 33000 : 16000;
-                        else running = 0;
-                    }
                 }
                 prev_cross = cross; prev_circle = circle;
                 prev_left = left; prev_right = right;
                 prev_up = up; prev_down = down;
+                prev_l1 = l1; prev_r1 = r1; prev_triangle = triangle;
             }
         } else {
-            prev_cross = prev_circle = prev_left = prev_right = prev_up = prev_down = 0;
+            prev_cross = prev_circle = prev_left = prev_right = prev_up = prev_down = prev_l1 = prev_r1 = prev_triangle = 0;
         }
 
         draw_ui(framebuffer[current_buffer], &state, connected);
