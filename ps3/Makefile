@@ -21,7 +21,8 @@ CFLAGS := -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
 CXXFLAGS := $(CFLAGS)
 LDFLAGS := $(MACHDEP) -Wl,-Map,$(notdir $@).map
 # libnet depends on sysmodule's module load/unload symbols.
-LIBS := -lio -lsysutil -lnet -lsysmodule
+# PSL1GHT's RSX API is provided by librsx.
+LIBS := -lio -lsysutil -lnet -lsysmodule -lrsx
 LIBDIRS := $(PORTLIBS)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
