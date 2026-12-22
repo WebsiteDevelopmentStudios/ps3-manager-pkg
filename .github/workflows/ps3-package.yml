@@ -18,17 +18,24 @@ jobs:
   package:
     needs: policy-tests
     runs-on: ubuntu-latest
-    container:
-      image: ps3dev/ps3dev:latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - name: Build PS3 ELF and SELF
-        run: make -C ps3 -j2
-      - name: Package installable PKG
+      - name: Fetch official PS3 toolchain Docker recipe
+        uses: actions/checkout@v4
+        with:
+          repository: ps3dev/ps3dev-docker
+          ref: master
+          path: .toolchain
+      - name: Build PSL1GHT toolchain image
+        run: docker build --progress=plain -t ps3-toolchain .toolchain
+      - name: Build ELF, SELF and installable PKG
         run: |
-          make -C ps3 pkg
+          docker run --rm -v "$GITHUB_WORKSPACE:/build" -w /build ps3-toolchain bash -lc 'make -C ps3 -j2 && make -C ps3 pkg'
+      - name: Collect PKG
+        run: |
           mkdir -p out
-          find ps3 -type f -name '*.pkg' -exec cp -v {} out/ \;
+          find ps3 -maxdepth 2 -type f -name '*.pkg' -exec cp -v {} out/ \;
           test -n "$(find out -maxdepth 1 -name '*.pkg' -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
