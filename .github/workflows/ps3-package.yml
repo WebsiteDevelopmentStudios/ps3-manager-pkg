@@ -1,62 +1,36 @@
 name: PS3 PKG build
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'ps3/**'
-      - 'scripts/**'
-      - '.github/workflows/ps3-package.yml'
-
+    paths: ['ps3/**','.github/workflows/ps3-package.yml']
 permissions:
   contents: read
-
 jobs:
   policy-tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - name: Compile and run portable import policy tests
         run: |
-          cc -std=c99 -Wall -Wextra -Werror \
-            ps3/src/import_server/path_policy.c \
-            ps3/tests/path_policy_test.c \
-            -o /tmp/path-policy-test
+          cc -std=c99 -Wall -Wextra -Werror ps3/src/import_server/path_policy.c ps3/tests/path_policy_test.c -o /tmp/path-policy-test
           /tmp/path-policy-test
-
   package:
     needs: policy-tests
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ps3dev/ps3dev:latest
+      image: ps3dev/ps3dev:latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Check build entrypoint
-        id: source
-        shell: bash
-        run: |
-          if [ ! -f ps3/Makefile ]; then
-            echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::Native PS3 Makefile is not ready. Portable policy tests passed; PKG packaging remains deferred.'
-          else
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build PS3 application
-        if: steps.source.outputs.ready == 'true'
-        run: make -C ps3 -j"$(nproc)"
+      - uses: actions/checkout@v4
+      - name: Build PS3 ELF and SELF
+        run: make -C ps3 -j2
       - name: Package installable PKG
-        if: steps.source.outputs.ready == 'true'
         run: |
           make -C ps3 pkg
           mkdir -p out
           find ps3 -type f -name '*.pkg' -exec cp -v {} out/ \;
           test -n "$(find out -maxdepth 1 -name '*.pkg' -print -quit)"
-      - name: Upload PKG artifact
-        if: steps.source.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ps3-toolkit-pkg
           path: out/*.pkg
