@@ -29,11 +29,19 @@ jobs:
           repository: ps3dev/ps3dev-docker
           ref: master
           path: .toolchain
-      - name: Build PSL1GHT toolchain image
-        run: docker build --progress=plain -t ps3-toolchain .toolchain
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build PSL1GHT toolchain image with GitHub Actions layer cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .toolchain
+          tags: ps3-toolchain:cached
+          load: true
+          cache-from: type=gha,scope=ps3-toolchain
+          cache-to: type=gha,mode=max,scope=ps3-toolchain
       - name: Build ELF, SELF and installable PKG
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/build" -w /build ps3-toolchain bash -lc 'make -C ps3 -j2 && make -C ps3 pkg'
+          docker run --rm -v "$GITHUB_WORKSPACE:/build" -w /build ps3-toolchain:cached bash -lc 'make -C ps3 -j2 && make -C ps3 pkg'
       - name: Collect PKG
         run: |
           mkdir -p out
