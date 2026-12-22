@@ -32,6 +32,8 @@ jobs:
           repository: ps3dev/ps3dev-docker
           ref: master
           path: .toolchain
+      - name: Install missing toolchain build dependency
+        run: sed -i 's/apt-get -y install autoconf /apt-get -y install autoconf cmake /' .toolchain/Dockerfile
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Build PSL1GHT toolchain image with GitHub Actions layer cache
