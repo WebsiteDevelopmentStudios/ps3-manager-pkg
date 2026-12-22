@@ -13,7 +13,21 @@ permissions:
   contents: read
 
 jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Compile and run portable import policy tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            ps3/src/import_server/path_policy.c \
+            ps3/tests/path_policy_test.c \
+            -o /tmp/path-policy-test
+          /tmp/path-policy-test
+
   package:
+    needs: policy-tests
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/ps3dev/ps3dev:latest
@@ -26,7 +40,7 @@ jobs:
         run: |
           if [ ! -f ps3/Makefile ]; then
             echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::PS3 Makefile has not been added yet. PKG packaging is deferred until the native app skeleton is ready.'
+            echo '::notice::Native PS3 Makefile is not ready. Portable policy tests passed; PKG packaging remains deferred.'
           else
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
@@ -36,10 +50,7 @@ jobs:
       - name: Package installable PKG
         if: steps.source.outputs.ready == 'true'
         run: |
-          if ! make -C ps3 pkg; then
-            echo 'The PS3 build completed, but the Makefile does not yet provide a verified pkg target.' >&2
-            exit 1
-          fi
+          make -C ps3 pkg
           mkdir -p out
           find ps3 -type f -name '*.pkg' -exec cp -v {} out/ \;
           test -n "$(find out -maxdepth 1 -name '*.pkg' -print -quit)"
