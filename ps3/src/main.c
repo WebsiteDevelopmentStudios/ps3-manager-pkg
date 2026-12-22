@@ -141,7 +141,7 @@ static const char *screen_name(toolkit_screen_t screen)
     }
 }
 
-static void draw_card(u32 *fb, int x, int y, const char *name,
+static void draw_app_icon(u32 *fb, int x, int y, const toolkit_app_entry_t *app)\n{\n    int dx, dy;\n    if (!app->icon_pixels || app->icon_width <= 0 || app->icon_height <= 0) return;\n    for (dy = 0; dy < 92; ++dy) {\n        int sy = dy * app->icon_height / 92;\n        for (dx = 0; dx < 164; ++dx) {\n            int sx = dx * app->icon_width / 164;\n            u32 pixel = ((u32 *)app->icon_pixels)[sy * app->icon_width + sx];\n            if ((pixel >> 24) != 0) fb[(y + dy) * screen_width + (x + dx)] = pixel & 0x00ffffff;\n        }\n    }\n}\n\nstatic void draw_card(u32 *fb, int x, int y, const char *name,
                       const char *detail, int selected, int accent)
 {
     u32 base = accent ? rgb(34,54,76) : rgb(19,29,42);
