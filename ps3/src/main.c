@@ -7,7 +7,7 @@
 #include "core/app_state.h"
 
 static volatile int running = 1;
-static void on_exit(u64 status, u64 param, void *userdata)
+static void toolkit_exit_callback(u64 status, u64 param, void *userdata)
 {
     (void)status; (void)param; (void)userdata;
     running = 0;
@@ -20,7 +20,7 @@ int main(int argc, char **argv)
     padData pad_data;
     (void)argc; (void)argv;
     toolkit_state_init(&state);
-    sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, on_exit, NULL);
+    sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, toolkit_exit_callback, NULL);
     ioPadInit(7);
     printf("\nPS3 Toolkit | HEN 4.93 target\n");
     printf("Cross-revision PS3 Slim support target.\n");
