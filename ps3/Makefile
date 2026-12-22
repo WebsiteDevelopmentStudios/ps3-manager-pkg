@@ -21,7 +21,7 @@ CFLAGS := -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
 CXXFLAGS := $(CFLAGS)
 LDFLAGS := $(MACHDEP) -Wl,-Map,$(notdir $@).map
 # libnet depends on sysmodule's module load/unload symbols.
-LIBS := -lio -lsysutil -lsysmodule -lnet
+LIBS := -lio -lsysutil -lnet -lsysmodule
 LIBDIRS := $(PORTLIBS)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
