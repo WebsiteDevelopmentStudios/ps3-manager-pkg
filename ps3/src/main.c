@@ -292,8 +292,8 @@ int main(int argc, char **argv)
                     if (state.screen == TOOLKIT_SCREEN_HOME) toolkit_state_open_import(&state);
                 }
                 if (circle && !prev_circle) {
-                    state.screen = TOOLKIT_SCREEN_HOME;
                     toolkit_state_close_import(&state);
+                    state.screen = TOOLKIT_SCREEN_HOME;
                 }
                 (void)up; (void)down;
                 prev_cross = cross; prev_circle = circle;
