@@ -53,6 +53,59 @@ static void fill_rect(u32 *fb, int x, int y, int w, int h, u32 color)
             fb[yy * screen_width + xx] = color;
 }
 
+
+static u32 blend(u32 dst, u32 src, unsigned int a)
+{
+    unsigned int dr=(dst>>16)&255, dg=(dst>>8)&255, db=dst&255;
+    unsigned int sr=(src>>16)&255, sg=(src>>8)&255, sb=src&255;
+    return rgb((u8)((dr*(255-a)+sr*a)/255),
+               (u8)((dg*(255-a)+sg*a)/255),
+               (u8)((db*(255-a)+sb*a)/255));
+}
+
+static void rounded_rect(u32 *fb, int x, int y, int w, int h, int radius, u32 color)
+{
+    int px, py;
+    if (radius < 1) { fill_rect(fb,x,y,w,h,color); return; }
+    for (py=0; py<h; ++py) for (px=0; px<w; ++px) {
+        int cx=px<radius?radius:(px>=w-radius?w-radius-1:px);
+        int cy=py<radius?radius:(py>=h-radius?h-radius-1:py);
+        int dx=px-cx, dy=py-cy;
+        int d2=dx*dx+dy*dy, r2=radius*radius;
+        if (d2<=r2) {
+            int coverage=255;
+            int edge=r2-d2;
+            if (edge<radius*2) coverage=(edge*255)/(radius*2);
+            if (coverage>0 && x+px>=0 && y+py>=0 &&
+                x+px<(int)screen_width && y+py<(int)screen_height) {
+                u32 *p=&fb[(y+py)*screen_width+x+px];
+                *p=blend(*p,color,(unsigned int)coverage);
+            }
+        }
+    }
+}
+
+static void draw_soft_backdrop(u32 *fb)
+{
+    int x,y;
+    const int blobs[3][3]={{250,180,220},{1030,520,280},{760,90,180}};
+    for(y=0;y<(int)screen_height;y++) for(x=0;x<(int)screen_width;x++) {
+        float light=0.0f;
+        int i;
+        for(i=0;i<3;i++) {
+            float dx=(float)(x-blobs[i][0]), dy=(float)(y-blobs[i][1]);
+            float d=(dx*dx+dy*dy)/(float)(blobs[i][2]*blobs[i][2]);
+            if(d<5.0f) {
+                float v=(float)(blobs[i][2])/(float)(blobs[i][2]);
+                light += 10.0f * (1.0f/(1.0f+d*d));
+                (void)v;
+            }
+        }
+        if(light>17.0f) light=17.0f;
+        fb[y*screen_width+x]=rgb((u8)(15+light),(u8)(15+light),(u8)(17+light));
+    }
+}
+
 static void draw_gradient(u32 *fb)
 {
     int y, x;
@@ -121,10 +174,10 @@ static void draw_text(u32 *fb, int x, int y, const char *text, u32 color, int sc
 
 static void draw_category(u32 *fb, int y, const char *name, int selected)
 {
-    u32 color = selected ? rgb(205,229,255) : rgb(135,151,168);
+    u32 color = selected ? rgb(238,231,243) : rgb(164,159,169);
     if (selected) {
-        fill_rect(fb, 36, y - 8, 88, 52, rgb(28,48,68));
-        fill_rect(fb, 36, y + 42, 88, 2, rgb(80,158,224));
+        rounded_rect(fb, 38, y - 8, 84, 48, 12, rgb(53,49,58));
+        rounded_rect(fb, 52, y + 40, 56, 3, 2, rgb(181,153,196));
     }
     draw_text(fb, 58, y + 8, name, color, 2);
 }
@@ -161,13 +214,13 @@ static void draw_app_icon(u32 *fb, int x, int y, const toolkit_app_entry_t *app)
 static void draw_card(u32 *fb, int x, int y, const char *name,
                       const char *detail, int selected, int accent)
 {
-    u32 base = accent ? rgb(34,54,76) : rgb(19,29,42);
-    fill_rect(fb, x, y, 184, 184, base);
-    fill_rect(fb, x, y, 184, 3, accent ? rgb(116,184,235) : rgb(48,70,91));
-    fill_rect(fb, x + 12, y + 12, 66, 22, rgb(48,91,128));
+    u32 base = accent ? rgb(54,48,59) : rgb(39,37,42);
+    rounded_rect(fb, x, y, 184, 184, 15, base);
+    rounded_rect(fb, x+12, y, 160, 3, 2, accent ? rgb(181,153,196) : rgb(70,66,74));
+    rounded_rect(fb, x + 12, y + 12, 66, 22, 8, rgb(65,57,69));
     draw_text(fb, x + 18, y + 19, "TOOL", rgb(226,239,250), 1);
     /* Artwork is loaded from each installed title's real ICON0.PNG. */
-    fill_rect(fb, x + 10, y + 42, 164, 92, rgb(8,13,20));
+    rounded_rect(fb, x + 10, y + 42, 164, 92, 10, rgb(22,21,24));
     draw_text(fb, x + 12, y + 145, name, rgb(222,232,242), 1);
     draw_text(fb, x + 12, y + 164, detail, rgb(145,164,183), 1);
     if (selected) {
@@ -189,14 +242,14 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
                    state->screen == TOOLKIT_SCREEN_MEMORY ? 3 :
                    state->screen == TOOLKIT_SCREEN_CONTROLLER ? 4 : 5;
     int x0 = 155;
-    draw_gradient(fb);
-    /* Dark store-like backdrop and slim navigation rail. */
-    fill_rect(fb, 0, 0, screen_width, 720, rgb(17,17,17));
-    fill_rect(fb, 0, 0, 128, screen_height, rgb(12,22,34));
-    fill_rect(fb, 0, 0, screen_width, 76, rgb(12,18,27));
-    fill_rect(fb, 0, 75, screen_width, 2, rgb(44,78,108));
-    draw_text(fb, 64, 35, "PS3", rgb(190,198,205), 2);
-    draw_text(fb, 155, 34, "PS3 TOOLKIT", rgb(218,232,245), 3);
+    draw_soft_backdrop(fb);
+    /* Neutral graphite surfaces, softly rounded and layered. */
+    rounded_rect(fb, 18, 18, (int)screen_width-36, (int)screen_height-36, 22, rgb(24,24,27));
+    rounded_rect(fb, 30, 92, 112, (int)screen_height-150, 18, rgb(31,30,34));
+    rounded_rect(fb, 154, 92, (int)screen_width-184, (int)screen_height-150, 20, rgb(29,28,32));
+    rounded_rect(fb, 30, 24, (int)screen_width-60, 54, 16, rgb(35,34,39));
+    draw_text(fb, 64, 35, "PS3", rgb(207,204,211), 2);
+    draw_text(fb, 155, 34, "PS3 TOOLKIT", rgb(245,242,247), 3);
     draw_text(fb, (int)screen_width - 145, 39, "HEN 4.93", white, 1);
     draw_category(fb, 105, "HOME", state->screen == TOOLKIT_SCREEN_HOME);
     draw_category(fb, 165, "GAMES", state->screen == TOOLKIT_SCREEN_GAME);
@@ -239,7 +292,7 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
     } else if (state->screen == TOOLKIT_SCREEN_SETTINGS) {
         draw_text(fb, x0, 165, "SYSTEM SETTINGS", white, 2);
         draw_text(fb, x0, 205, "UP / DOWN SELECT   X CHANGE", muted, 1);
-        fill_rect(fb, x0 - 8, 240 + settings_selection * 58, 560, 43, rgb(54,65,73));
+        rounded_rect(fb, x0 - 8, 240 + settings_selection * 58, 560, 43, 12, rgb(55,51,59));
         draw_text(fb, x0 + 12, 255, "STATUS PANEL", settings_selection == 0 ? white : muted, 1);
         draw_text(fb, x0 + 400, 255, show_status_panel ? "ON" : "OFF", white, 1);
         draw_text(fb, x0 + 12, 313, "FRAME PACING", settings_selection == 1 ? white : muted, 1);
@@ -247,11 +300,11 @@ static void draw_ui(u32 *fb, toolkit_app_state_t *state, int controller_connecte
         draw_text(fb, x0 + 12, 371, "EXIT TOOLKIT", settings_selection == 2 ? white : muted, 1);
     }
 
-    fill_rect(fb, 0, (int)screen_height - 56, screen_width, 1, rgb(48,76,101));
+    rounded_rect(fb, 30, (int)screen_height - 58, (int)screen_width-60, 40, 12, rgb(35,34,39));
     draw_text(fb, 155, (int)screen_height - 32, "X OPEN", white, 1);
     draw_text(fb, 263, (int)screen_height - 32, "O BACK", muted, 1);
     draw_text(fb, 880, (int)screen_height - 32, "L1/R1 CATEGORIES", muted, 1);
-    draw_text(fb, 1080, (int)screen_height - 32, "O EXIT", muted, 1);
+    draw_text(fb, 1080, (int)screen_height - 32, "L1 EXIT", muted, 1);
 }
 static int init_video(void)
 {
