@@ -20,7 +20,8 @@ PKGFILES := release
 CFLAGS := -O2 -Wall -mcpu=cell $(MACHDEP) $(INCLUDE)
 CXXFLAGS := $(CFLAGS)
 LDFLAGS := $(MACHDEP) -Wl,-Map,$(notdir $@).map
-LIBS := -lio -lsysutil -lnet
+# libnet depends on sysmodule's module load/unload symbols.
+LIBS := -lio -lsysutil -lsysmodule -lnet
 LIBDIRS := $(PORTLIBS)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
