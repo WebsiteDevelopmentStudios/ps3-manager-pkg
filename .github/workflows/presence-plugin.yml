@@ -8,6 +8,9 @@ on:
       - '.github/workflows/presence-plugin.yml'
 permissions:
   contents: read
+concurrency:
+  group: ps3-presence-plugin-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
