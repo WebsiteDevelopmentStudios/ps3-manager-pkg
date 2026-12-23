@@ -469,7 +469,37 @@ int main(int argc, char **argv)
                 prev_l1 = l1; prev_r1 = r1; prev_triangle = triangle;
             }
         } else {
-            prev_cross = prev_circle = prev_left = prev_right = prev_up = prev_down = prev_l1 = prev_r1 = prev_triangle = 0;
+            /* Keyboard-only fallback: navigation must not depend on a gamepad. */
+            if (keyboard_available && kb_info.status[0]) {
+                if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
+                    if (key_left && !prev_left && app_selection > 0) app_selection--;
+                    if (key_right && !prev_right && app_selection + 1 < app_catalog.count) app_selection++;
+                    if (key_up && !prev_up && app_selection >= 5) app_selection -= 5;
+                    if (key_down && !prev_down && app_selection + 5 < app_catalog.count) app_selection += 5;
+                    app_page = app_selection / 10;
+                } else if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
+                    if (key_up && !prev_up && settings_selection > 0) settings_selection--;
+                    if (key_down && !prev_down && settings_selection < 2) settings_selection++;
+                }
+                if (key_enter && !prev_enter) {
+                    if ((state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) && app_catalog.count > 0 && app_selection < app_catalog.count)
+                        toolkit_catalog_launch(&app_catalog.entries[app_selection]);
+                    else if (state.screen == TOOLKIT_SCREEN_IMPORT)
+                        toolkit_state_open_import(&state);
+                    else if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
+                        if (settings_selection == 0) show_status_panel = !show_status_panel;
+                        else if (settings_selection == 1) frame_delay_us = (frame_delay_us == 16000) ? 33000 : 16000;
+                        else running = 0;
+                    }
+                }
+                if (key_escape && !prev_escape) {
+                    toolkit_state_close_import(&state);
+                    state.screen = TOOLKIT_SCREEN_HOME;
+                }
+            }
+            prev_cross = prev_circle = prev_l1 = prev_r1 = prev_triangle = 0;
+            prev_left = key_left; prev_right = key_right;
+            prev_up = key_up; prev_down = key_down;
         }
 
         if (key_tab && !prev_tab)
