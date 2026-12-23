@@ -1,0 +1,9 @@
+library: paf
+module: paf
+archive_name: paf_imports
+version: 1
+exports:
+  - name: paf_view_find
+    nid: '0xf21655f3'
+  - name: paf_view_get_interface
+    nid: '0x23afb290'
