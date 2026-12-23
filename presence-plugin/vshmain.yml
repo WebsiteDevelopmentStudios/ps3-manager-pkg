@@ -1,0 +1,7 @@
+library: vshmain
+module: vshmain
+archive_name: vshmain_imports
+version: 1
+exports:
+  - name: vsh_game_pid
+    nid: '0x0624d3ae'
