@@ -1,20 +1,17 @@
-# PS3 Toolkit
+# PS3 Mobile Controller
 
-PS3 homebrew project targeting PS3 Slim systems on HEN 4.93. The repository contains the first native PSL1GHT build scaffold, browser import portal, and Android controller prototype.
+A phone-based controller for PS3 Slim systems running HEN 4.93.
 
 ## Components
-- **PS3 app:** PSL1GHT C application entry point, controller polling, application state, path policy, and an HTTP receiver prototype.
-- **Import portal:** Cloudflare Pages-hosted browser UI at https://ps3-toolkit-import-portal.pages.dev.
-- **Android controller:** landscape touchscreen control prototype with TCP client transport.
-- **CI:** portable path-policy tests, PS3 toolchain build/PKG workflow, and Android debug APK workflow.
+- **Android app:** landscape touch controller with independent left/right analog sticks, D-pad, face buttons, shoulder controls, Start and Select.
+- **PS3 PKG:** pairing and connection interface for the console.
+- **PS3 background plugin:** receives the phone's live controller state and bridges it into PS3 pad input.
 
-## Current limitations
-This is not a finished end-to-end release yet. The receiver is not wired into the main PS3 loop and does not yet implement secure pairing or correct multipart upload handling. The Android TCP client has no matching PS3 input bridge and cannot inject controls into games. Game/title-ID discovery, mod management, save backup/restore, memory instrumentation, and a polished on-screen UI remain unfinished. A real PS3 Slim/HEN 4.93 test is required before release.
+## Input model
+The Android prototype sends a compact UDP state packet to port 9021 at approximately 30 updates per second. Both sticks are continuous normalized axes, not buttons. See [controller protocol](docs/controller-protocol.md).
 
-The memory component will report diagnostics only. It cannot safely reclaim RAM owned by the system or a running game, and no FPS gain is promised. File import must remain staged and backed up before any game or save modification.
+## Build status
+The Android UI has been replaced with the mobile-controller layout and its APK workflow runs on pushes to `android/**`. The console receiver, virtual-pad injection path, PS3 PKG connection screen, and HEN background-plugin integration still need implementation and hardware validation. A successful APK build alone does not mean the phone can control a game.
 
-## Build
-- PS3: GitHub Actions builds the official PSL1GHT toolchain and runs `make -C ps3 pkg`.
-- Android: GitHub Actions runs `gradle assembleDebug` and uploads the APK artifact.
-
-See [implementation status](docs/implementation-status.md), [architecture](docs/architecture.md), [hardware support](docs/hardware-support.md), and [import protocol](docs/import-protocol.md).
+## Target
+PS3 Slim, HEN 4.93. Test on real hardware before installing any background plugin or enabling automatic startup.
