@@ -39,11 +39,9 @@ jobs:
           ./scripts/build-portlibs.sh
           ./scripts/build-sdk.sh
       - name: Configure and build ILP32 VSH plugin
-        env:
-          PS3DK: ${{ github.workspace }}/ps3dk
         run: |
           source ps3dk/scripts/env.sh
-          cmake -S presence-plugin -B build-presence -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PS3DK/cmake/ps3-ppu-toolchain.cmake"
+          cmake -S presence-plugin -B build-presence -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PS3_TOOLCHAIN_ROOT/cmake/ps3-ppu-toolchain.cmake"
           cmake --build build-presence --verbose
           test -s build-presence/ps3_toolkit_presence.sprx
       - uses: actions/upload-artifact@v4
