@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Pipes;
 using System.Net;
 using System.Net.Sockets;
@@ -28,6 +27,7 @@ internal sealed class PresenceContext : ApplicationContext
     private readonly CancellationTokenSource stop = new();
     private readonly DiscordIpc discord = new(ApplicationId);
     private string? currentTitleId;
+    private string? currentTitle;
     private DateTime startedAt;
     private bool disposed;
 
@@ -82,6 +82,7 @@ internal sealed class PresenceContext : ApplicationContext
                 if (string.Equals(state, "stopped", StringComparison.OrdinalIgnoreCase))
                 {
                     currentTitleId = null;
+                    currentTitle = null;
                     await discord.ClearAsync();
                     statusItem.Text = "No game detected";
                     continue;
@@ -93,6 +94,7 @@ internal sealed class PresenceContext : ApplicationContext
                     currentTitleId = titleId;
                     startedAt = DateTime.UtcNow;
                 }
+                currentTitle = title;
                 statusItem.Text = "Playing: " + title;
                 await discord.SetActivityAsync(title, titleId, startedAt);
             }
@@ -109,8 +111,8 @@ internal sealed class PresenceContext : ApplicationContext
         {
             try
             {
-                if (currentTitleId is not null)
-                    await discord.SetActivityAsync(currentTitleId, currentTitleId, startedAt);
+                if (currentTitleId is not null && currentTitle is not null)
+                    await discord.SetActivityAsync(currentTitle, currentTitleId, startedAt);
                 await Task.Delay(5000, token);
             }
             catch (OperationCanceledException) { break; }
@@ -152,7 +154,6 @@ internal sealed class DiscordIpc : IDisposable
     private readonly string appId;
     private readonly SemaphoreSlim gate = new(1, 1);
     private NamedPipeClientStream? pipe;
-    private int pipeIndex;
 
     public DiscordIpc(string applicationId) => appId = applicationId;
 
@@ -163,7 +164,6 @@ internal sealed class DiscordIpc : IDisposable
             details = title,
             state = "PlayStation 3 • " + titleId,
             timestamps = new { start = new DateTimeOffset(startedAt).ToUnixTimeSeconds() },
-            assets = new { large_image = "ps3", large_text = "PlayStation 3" },
             instance = false
         };
         await SendCommandAsync("SET_ACTIVITY", new { pid = Environment.ProcessId, activity });
@@ -205,7 +205,6 @@ internal sealed class DiscordIpc : IDisposable
                 pipe = candidate;
                 await WriteFrameAsync(0, JsonSerializer.Serialize(new { v = 1, client_id = appId }));
                 _ = await ReadFrameAsync();
-                pipeIndex = i;
                 return;
             }
             catch { candidate.Dispose(); }
