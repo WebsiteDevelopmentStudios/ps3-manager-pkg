@@ -58,6 +58,8 @@ void toolkit_catalog_scan(toolkit_app_catalog_t *catalog)
         memset(&app, 0, sizeof(app));
         snprintf(app.directory, sizeof(app.directory), "/dev_hdd0/game/%s", item->d_name);
         snprintf(sfo, sizeof(sfo), "%s/PARAM.SFO", app.directory);
+        /* Ignore folders that are not installed titles before opening files. */
+        if (!file_exists(sfo)) continue;
         if (parse_sfo(sfo, &app) != 0) continue;
         snprintf(app.eboot, sizeof(app.eboot), "%s/USRDIR/EBOOT.BIN", app.directory);
         snprintf(app.icon, sizeof(app.icon), "%s/ICON0.PNG", app.directory);
