@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.20)
+project(ps3_toolkit_presence C)
+include(ps3-self)
+
+add_executable(ps3-toolkit-presence module.c)
+target_compile_features(ps3-toolkit-presence PRIVATE c_std_11)
+target_compile_options(ps3-toolkit-presence PRIVATE -Wall -Wextra -fno-jump-tables)
+target_include_directories(ps3-toolkit-presence PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ps3-toolkit-presence PRIVATE rt lv2 sys_net_stub vsh_imports_stub paf_imports_stub)
+ps3_add_prx(ps3-toolkit-presence OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ps3_toolkit_presence.prx" SIGN)
