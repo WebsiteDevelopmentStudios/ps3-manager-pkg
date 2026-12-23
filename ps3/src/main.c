@@ -6,6 +6,7 @@
 #include <sysutil/sysutil.h>
 #include <sysutil/video.h>
 #include <io/pad.h>
+#include <io/kb.h>
 #include <rsx/rsx.h>
 #include "core/app_state.h"
 #include "core/app_catalog.h"
@@ -28,6 +29,15 @@ static int frame_delay_us = 16000;
 static toolkit_app_catalog_t app_catalog;
 static int app_selection = 0;
 static int app_page = 0;
+static int keyboard_available = 0;
+static int keyboard_has_key(const KbData *data, u16 key)
+{
+    int i;
+    if (!data) return 0;
+    for (i = 0; i < data->nb_keycode && i < MAX_KEYCODES; ++i)
+        if (data->keycode[i] == key) return 1;
+    return 0;
+}
 
 static void toolkit_exit_callback(u64 status, u64 param, void *userdata)
 {
@@ -224,7 +234,7 @@ static void draw_card(u32 *fb, int x, int y, const char *name,
     draw_text(fb, x + 12, y + 145, name, rgb(222,232,242), 1);
     draw_text(fb, x + 12, y + 164, detail, rgb(145,164,183), 1);
     if (selected) {
-        fill_rect(fb, x - 3, y - 3, 190, 3, rgb(80,158,224));
+        fill_rect(fb, x - 3, y - 3, 190, 3, rgb(181,153,196));
         fill_rect(fb, x - 3, y + 184, 190, 3, rgb(80,158,224));
         fill_rect(fb, x - 3, y, 3, 184, rgb(80,158,224));
         fill_rect(fb, x + 184, y, 3, 184, rgb(80,158,224));
@@ -354,24 +364,50 @@ int main(int argc, char **argv)
     padData pad_data;
     int prev_cross = 0, prev_circle = 0, prev_left = 0, prev_right = 0;
     int prev_up = 0, prev_down = 0, prev_l1 = 0, prev_r1 = 0, prev_triangle = 0;
+    int prev_enter = 0, prev_escape = 0, prev_tab = 0, prev_backspace = 0;
+    KbInfo kb_info; KbData kb_data;
     (void)argc; (void)argv;
 
     toolkit_state_init(&state);
     toolkit_catalog_scan(&app_catalog);
     sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, toolkit_exit_callback, NULL);
     ioPadInit(7);
+    memset(&kb_info, 0, sizeof(kb_info));
+    if (ioKbInit(1) == 0) {
+        ioKbSetReadMode(0, KB_RMODE_PACKET);
+        ioKbSetCodeType(0, KB_CODETYPE_RAW);
+        keyboard_available = 1;
+    }
     if (init_video() != 0) {
         printf("PS3 Toolkit: video initialization failed.\n");
         while (running) { sysUtilCheckCallback(); usleep(100000); }
-        ioPadEnd();
+        ioKbEnd();
+    ioPadEnd();
         return 1;
     }
 
     while (running) {
         int connected = 0;
+        int key_left = 0, key_right = 0, key_up = 0, key_down = 0;
+        int key_enter = 0, key_escape = 0, key_tab = 0, key_backspace = 0;
         int current_buffer = 1 - front_buffer;
         sysUtilCheckCallback();
         memset(&pad_info, 0, sizeof(pad_info));
+        if (keyboard_available && ioKbGetInfo(&kb_info) == 0 && kb_info.status[0]) {
+            memset(&kb_data, 0, sizeof(kb_data));
+            if (ioKbRead(0, &kb_data) == 0) {
+                key_left = keyboard_has_key(&kb_data, KB_RAWKEY_LEFT_ARROW) || keyboard_has_key(&kb_data, KB_RAWKEY_A);
+                key_right = keyboard_has_key(&kb_data, KB_RAWKEY_RIGHT_ARROW) || keyboard_has_key(&kb_data, KB_RAWKEY_D);
+                key_up = keyboard_has_key(&kb_data, KB_RAWKEY_UP_ARROW) || keyboard_has_key(&kb_data, KB_RAWKEY_W);
+                key_down = keyboard_has_key(&kb_data, KB_RAWKEY_DOWN_ARROW) || keyboard_has_key(&kb_data, KB_RAWKEY_S);
+                key_enter = keyboard_has_key(&kb_data, KB_RAWKEY_ENTER) || keyboard_has_key(&kb_data, KB_RAWKEY_SPACE);
+                key_escape = keyboard_has_key(&kb_data, KB_RAWKEY_ESC);
+                key_tab = keyboard_has_key(&kb_data, KB_RAWKEY_TAB);
+                key_backspace = keyboard_has_key(&kb_data, KB_RAWKEY_BS);
+            }
+        } else {
+            prev_enter = prev_escape = prev_tab = prev_backspace = 0;
+        }
         if (ioPadGetInfo(&pad_info) == 0 && pad_info.status[0]) {
             if (ioPadGetData(0, &pad_data) == 0) {
                 int cross = pad_data.BTN_CROSS;
@@ -395,10 +431,10 @@ int main(int argc, char **argv)
                     else if (state.screen < TOOLKIT_SCREEN_SETTINGS) state.screen = (toolkit_screen_t)(state.screen + 1);
                 }
                 if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
-                    if (left && !prev_left && app_selection > 0) app_selection--;
-                    if (right && !prev_right && app_selection + 1 < app_catalog.count) app_selection++;
-                    if (up && !prev_up && app_selection >= 5) app_selection -= 5;
-                    if (down && !prev_down && app_selection + 5 < app_catalog.count) app_selection += 5;
+                    if ((left && !prev_left || key_left && !prev_left) && app_selection > 0) app_selection--;
+                    if ((right && !prev_right || key_right && !prev_right) && app_selection + 1 < app_catalog.count) app_selection++;
+                    if ((up && !prev_up || key_up && !prev_up) && app_selection >= 5) app_selection -= 5;
+                    if ((down && !prev_down || key_down && !prev_down) && app_selection + 5 < app_catalog.count) app_selection += 5;
                     app_page = app_selection / 10;
                 }
                 if (triangle && !prev_triangle) {
@@ -407,7 +443,7 @@ int main(int argc, char **argv)
                         app_selection = app_catalog.count > 0 ? app_catalog.count - 1 : 0;
                     app_page = app_selection / 10;
                 }
-                if (cross && !prev_cross) {
+                if ((cross && !prev_cross) || (key_enter && !prev_enter)) {
                     if (state.screen == TOOLKIT_SCREEN_HOME || state.screen == TOOLKIT_SCREEN_GAME) {
                         if (app_catalog.count > 0 && app_selection < app_catalog.count)
                             toolkit_catalog_launch(&app_catalog.entries[app_selection]);
@@ -419,13 +455,13 @@ int main(int argc, char **argv)
                         else running = 0;
                     }
                 }
-                if (circle && !prev_circle) {
+                if ((circle && !prev_circle) || (key_escape && !prev_escape)) {
                     toolkit_state_close_import(&state);
                     state.screen = TOOLKIT_SCREEN_HOME;
                 }
                 if (state.screen == TOOLKIT_SCREEN_SETTINGS) {
-                    if (up && !prev_up && settings_selection > 0) settings_selection--;
-                    if (down && !prev_down && settings_selection < 2) settings_selection++;
+                    if ((up && !prev_up || key_up && !prev_up) && settings_selection > 0) settings_selection--;
+                    if ((down && !prev_down || key_down && !prev_down) && settings_selection < 2) settings_selection++;
                 }
                 prev_cross = cross; prev_circle = circle;
                 prev_left = left; prev_right = right;
@@ -436,6 +472,12 @@ int main(int argc, char **argv)
             prev_cross = prev_circle = prev_left = prev_right = prev_up = prev_down = prev_l1 = prev_r1 = prev_triangle = 0;
         }
 
+        if (key_tab && !prev_tab)
+            state.screen = state.screen == TOOLKIT_SCREEN_SETTINGS ? TOOLKIT_SCREEN_HOME : (toolkit_screen_t)(state.screen + 1);
+        if (key_backspace && !prev_backspace)
+            state.screen = state.screen == TOOLKIT_SCREEN_HOME ? TOOLKIT_SCREEN_SETTINGS : (toolkit_screen_t)(state.screen - 1);
+        prev_enter = key_enter; prev_escape = key_escape;
+        prev_tab = key_tab; prev_backspace = key_backspace;
         draw_ui(framebuffer[current_buffer], &state, connected);
         present_frame(current_buffer);
         front_buffer = current_buffer;
