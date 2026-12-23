@@ -1,0 +1,13 @@
+library: sys_net
+module: sys_net
+archive_name: sys_net_imports
+version: 1
+exports:
+  - name: socket
+    nid: '0x9c056962'
+  - name: setsockopt
+    nid: '0x88f03575'
+  - name: sendto
+    nid: '0x9647570b'
+  - name: socketclose
+    nid: '0x6db6e8cd'
