@@ -1,0 +1,50 @@
+name: PS3 Rich Presence plugin
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'presence-plugin/**'
+      - '.github/workflows/presence-plugin.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout PS3DK
+        uses: actions/checkout@v4
+        with:
+          repository: FirebirdTA01/PS3DK
+          ref: main
+          path: ps3dk
+      - name: Install PS3DK build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build git python3             curl wget bzip2 xz-utils patch texinfo bison flex gawk libgmp-dev             libmpc-dev libmpfr-dev libisl-dev zlib1g-dev libssl-dev pkg-config             rustc cargo
+      - name: Build and install PS3DK toolchain
+        working-directory: ps3dk
+        run: |
+          ./scripts/bootstrap.sh
+          ./scripts/build-spu-toolchain.sh
+          ./scripts/build-ppu-toolchain.sh
+          ./scripts/build-psl1ght.sh
+          ./scripts/build-sdk.sh --headers-only
+          ./scripts/build-cell-stub-archives.sh
+          ./scripts/build-portlibs.sh
+          ./scripts/build-sdk.sh
+      - name: Configure and build ILP32 VSH plugin
+        env:
+          PS3DK: ${{ github.workspace }}/ps3dk
+        run: |
+          source ps3dk/scripts/env.sh
+          cmake -S presence-plugin -B build-presence -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PS3DK/cmake/ps3-ppu-toolchain.cmake"
+          cmake --build build-presence --verbose
+          test -s build-presence/ps3_toolkit_presence.sprx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS3-Toolkit-Rich-Presence-Plugin
+          path: build-presence/ps3_toolkit_presence.sprx
+          if-no-files-found: error
